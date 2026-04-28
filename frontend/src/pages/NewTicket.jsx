@@ -1,82 +1,117 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { createTicket } from '../features/tickets/ticketSlice'
-import BackButton from '../components/BackButton'
+import { getAssets } from '../features/assets/assetSlice'
+import AppShell from '../components/AppShell'
 
 function NewTicket() {
   const { user } = useSelector((state) => state.auth)
-
-  const [name] = useState(user.name)
-  const [email] = useState(user.email)
-  const [product, setProduct] = useState('iPhone')
-  const [description, setDescription] = useState('')
-
+  const { assets } = useSelector((state) => state.assets)
+  const [formData, setFormData] = useState({
+    title: '',
+    category: 'Laptop',
+    priority: 'low',
+    assetId: '',
+    description: '',
+  })
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
-  const onSubmit = (e) => {
-    e.preventDefault()
-    dispatch(createTicket({ product, description }))
+  useEffect(() => {
+    dispatch(getAssets())
+  }, [dispatch])
+
+  const onChange = (event) => {
+    setFormData((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
+    }))
+  }
+
+  const onSubmit = (event) => {
+    event.preventDefault()
+    dispatch(createTicket(formData))
       .unwrap()
-      .then(() => {
-        // We got a good response so navigate the user
-        navigate('/tickets')
-        toast.success('New ticket created!')
+      .then((ticket) => {
+        toast.success('Ticket created and auto-assigned')
+        navigate(`/ticket/${ticket._id}`)
       })
       .catch(toast.error)
   }
 
   return (
-    <>
-      <BackButton />
-      <section className='heading'>
-        <h1>Create New Ticket</h1>
-        <p>Please fill out the form below</p>
-      </section>
-
-      <section className='form'>
-        <div className='form-group'>
-          <label htmlFor='name'>Customer Name</label>
-          <input type='text' className='form-control' value={name} disabled />
+    <AppShell
+      title='Create support ticket'
+      subtitle='Submit an IT issue with category, priority, and linked asset context.'
+    >
+      <section className='form-panel'>
+        <div className='panel-heading'>
+          <h2>Requester details</h2>
+          <p>
+            {user.name} / {user.employeeId} / {user.email}
+          </p>
         </div>
-        <div className='form-group'>
-          <label htmlFor='email'>Customer Email</label>
-          <input type='text' className='form-control' value={email} disabled />
-        </div>
-        <form onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} className='form'>
           <div className='form-group'>
-            <label htmlFor='product'>Product</label>
-            <select
-              name='product'
-              id='product'
-              value={product}
-              onChange={(e) => setProduct(e.target.value)}
-            >
-              <option value='iPhone'>iPhone</option>
-              <option value='Macbook Pro'>Macbook Pro</option>
-              <option value='iMac'>iMac</option>
-              <option value='iPad'>iPad</option>
+            <label htmlFor='title'>Title</label>
+            <input
+              id='title'
+              name='title'
+              value={formData.title}
+              onChange={onChange}
+              placeholder='Laptop not booting after update'
+              required
+            />
+          </div>
+          <div className='form-row'>
+            <div className='form-group'>
+              <label htmlFor='category'>Category</label>
+              <select id='category' name='category' value={formData.category} onChange={onChange}>
+                <option value='Laptop'>Laptop</option>
+                <option value='ERP'>ERP</option>
+                <option value='Software'>Software</option>
+                <option value='Network'>Network</option>
+              </select>
+            </div>
+            <div className='form-group'>
+              <label htmlFor='priority'>Priority</label>
+              <select id='priority' name='priority' value={formData.priority} onChange={onChange}>
+                <option value='low'>Low</option>
+                <option value='medium'>Medium</option>
+                <option value='high'>High</option>
+              </select>
+            </div>
+          </div>
+          <div className='form-group'>
+            <label htmlFor='assetId'>Asset</label>
+            <select id='assetId' name='assetId' value={formData.assetId} onChange={onChange}>
+              <option value=''>No asset linked</option>
+              {assets.map((asset) => (
+                <option key={asset._id} value={asset.assetId}>
+                  {asset.assetId} / {asset.assignedUser?.name || 'Unassigned'}
+                </option>
+              ))}
             </select>
           </div>
           <div className='form-group'>
-            <label htmlFor='description'>Description of the issue</label>
+            <label htmlFor='description'>Description</label>
             <textarea
-              name='description'
               id='description'
-              className='form-control'
-              placeholder='Description'
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            ></textarea>
+              name='description'
+              value={formData.description}
+              onChange={onChange}
+              placeholder='Describe the incident, symptoms, and impact.'
+              required
+            />
           </div>
-          <div className='form-group'>
-            <button className='btn btn-block'>Submit</button>
-          </div>
+          <button className='btn btn-block' type='submit'>
+            Submit Ticket
+          </button>
         </form>
       </section>
-    </>
+    </AppShell>
   )
 }
 

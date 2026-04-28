@@ -4,7 +4,8 @@ function TicketItem({ ticket }) {
   return (
     <div className='ticket'>
       <div>{new Date(ticket.createdAt).toLocaleString('en-US')}</div>
-      <div>{ticket.product}</div>
+      <div>{ticket.category || ticket.product}</div>
+      <div>{ticket.priority}</div>
       <div className={`status status-${ticket.status}`}>{ticket.status}</div>
       <Link to={`/ticket/${ticket._id}`} className='btn btn-reverse btn-sm'>
         View

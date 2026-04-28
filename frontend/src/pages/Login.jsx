@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import { toast } from 'react-toastify'
-import { useNavigate } from 'react-router-dom'
-import { FaSignInAlt } from 'react-icons/fa'
+import { Link, useNavigate } from 'react-router-dom'
+import { FaShieldAlt, FaTools, FaUserTie } from 'react-icons/fa'
 import { useSelector, useDispatch } from 'react-redux'
-import { login } from '../features/auth/authSlice'
+import { login, logout } from '../features/auth/authSlice'
 import Spinner from '../components/Spinner'
 
 function Login() {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
+    role: 'employee',
   })
 
-  const { email, password } = formData
+  const { email, password, role } = formData
 
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -43,11 +44,21 @@ function Login() {
     dispatch(login(userData))
       .unwrap()
       .then((user) => {
+        if (user.role !== role) {
+          dispatch(logout())
+          toast.error(
+            `These credentials belong to ${user.role.replace(
+              '_',
+              ' '
+            )}, not ${role.replace('_', ' ')}`
+          )
+          return
+        }
         // NOTE: by unwrapping the AsyncThunkAction we can navigate the user after
         // getting a good response from our API or catch the AsyncThunkAction
         // rejection to show an error message
         toast.success(`Logged in as ${user.name}`)
-        navigate('/')
+        navigate('/dashboard')
       })
       .catch(toast.error)
   }
@@ -57,17 +68,50 @@ function Login() {
   }
 
   return (
-    <>
-      <section className='heading'>
-        <h1>
-          <FaSignInAlt /> Login
-        </h1>
-        <p>Please log in to get support</p>
+    <main className='auth-shell'>
+      <section className='auth-copy'>
+        <span className='eyebrow'>On-premise ITSM portal</span>
+        <h1>NexusDesk Service Management</h1>
+        <p>
+          Role-aware access for employees, IT support teams, and administrators
+          with SLA tracking, asset context, and ticket workload visibility.
+        </p>
+        <div className='role-strip'>
+          <span><FaShieldAlt /> Admin control</span>
+          <span><FaTools /> IT staff queue</span>
+          <span><FaUserTie /> Employee portal</span>
+        </div>
       </section>
 
-      <section className='form'>
+      <section className='auth-panel'>
+        <div className='panel-heading'>
+          <h2>Sign in</h2>
+          <p>Select your portal role and enter your credentials.</p>
+        </div>
         <form onSubmit={onSubmit}>
+          <div className='segmented-control'>
+            {[
+              ['admin', 'Admin'],
+              ['it_staff', 'IT Staff'],
+              ['employee', 'Employee'],
+            ].map(([value, label]) => (
+              <label
+                key={value}
+                className={role === value ? 'segment active' : 'segment'}
+              >
+                <input
+                  type='radio'
+                  name='role'
+                  value={value}
+                  checked={role === value}
+                  onChange={onChange}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
           <div className='form-group'>
+            <label htmlFor='email'>Email address</label>
             <input
               type='email'
               className='form-control'
@@ -80,6 +124,7 @@ function Login() {
             />
           </div>
           <div className='form-group'>
+            <label htmlFor='password'>Password</label>
             <input
               type='password'
               className='form-control'
@@ -92,11 +137,14 @@ function Login() {
             />
           </div>
           <div className='form-group'>
-            <button className='btn btn-block'>Submit</button>
+            <button className='btn btn-block'>Enter portal</button>
           </div>
         </form>
+        <p className='auth-switch'>
+          New user? <Link to='/register'>Register employee or IT staff access</Link>
+        </p>
       </section>
-    </>
+    </main>
   )
 }
 

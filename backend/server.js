@@ -2,28 +2,32 @@ const path = require('path')
 const express = require('express')
 require('colors')
 require('dotenv').config()
-const { errorHandler } = require('./middleware/errorMiddleware')
+const { errorHandler, notFound } = require('./middleware/errorMiddleware')
 const connectDB = require('./config/db')
-const PORT = process.env.PORT || 5000
+const { startSlaCron } = require('./jobs/slaCron')
+const { getMetrics } = require('./controllers/analyticsController')
+const { bootstrapSystem } = require('./services/bootstrapService')
 
-// Connect to database
-connectDB()
+const PORT = process.env.PORT || 5000
 
 const app = express()
 
 app.use(express.json())
 app.use(express.urlencoded({ extended: false }))
 
-// Routes
+// API Routes
 app.use('/api/users', require('./routes/userRoutes'))
 app.use('/api/tickets', require('./routes/ticketRoutes'))
+app.use('/api/assets', require('./routes/assetRoutes'))
+app.use('/api/analytics', require('./routes/analyticsRoutes'))
+app.get('/api/health', (_, res) => {
+  res.status(200).json({ status: 'ok', service: 'support-desk-api' })
+})
+app.get('/metrics', getMetrics)
 
-// Serve Frontend
+// Serve Frontend build when present (optional for Docker dev)
 if (process.env.NODE_ENV === 'production') {
-  // Set build folder as static
   app.use(express.static(path.join(__dirname, '../frontend/build')))
-
-  // FIX: below code fixes app crashing on refresh in deployment
   app.get('*', (_, res) => {
     res.sendFile(path.join(__dirname, '../frontend/build/index.html'))
   })
@@ -33,6 +37,19 @@ if (process.env.NODE_ENV === 'production') {
   })
 }
 
+app.use(notFound)
 app.use(errorHandler)
 
-app.listen(PORT, () => console.log(`Server started on port ${PORT}`))
+const startServer = async () => {
+  try {
+    await connectDB()
+    await bootstrapSystem()
+    startSlaCron()
+    app.listen(PORT, () => console.log(`Server started on port ${PORT}`.yellow))
+  } catch (error) {
+    console.log(`Error: ${error.message}`.red.underline.bold)
+    process.exit(1)
+  }
+}
+
+startServer()

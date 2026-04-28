@@ -1,20 +1,22 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
-import { FaUser } from 'react-icons/fa'
+import { FaIdBadge, FaTools, FaUser } from 'react-icons/fa'
 import { useSelector, useDispatch } from 'react-redux'
 import { register } from '../features/auth/authSlice'
 import Spinner from '../components/Spinner'
 
 function Register() {
   const [formData, setFormData] = useState({
+    employeeId: '',
     name: '',
     email: '',
+    role: 'employee',
     password: '',
     password2: '',
   })
 
-  const { name, email, password, password2 } = formData
+  const { employeeId, name, email, role, password, password2 } = formData
 
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -41,8 +43,10 @@ function Register() {
       toast.error('Passwords do not match')
     } else {
       const userData = {
+        employeeId,
         name,
         email,
+        role,
         password,
       }
 
@@ -53,7 +57,7 @@ function Register() {
           // getting a good response from our API or catch the AsyncThunkAction
           // rejection to show an error message
           toast.success(`Registered new user - ${user.name}`)
-          navigate('/')
+          navigate('/dashboard')
         })
         .catch(toast.error)
     }
@@ -64,17 +68,61 @@ function Register() {
   }
 
   return (
-    <>
-      <section className='heading'>
-        <h1>
-          <FaUser /> Register
-        </h1>
-        <p>Please create an account</p>
+    <main className='auth-shell compact'>
+      <section className='auth-copy'>
+        <span className='eyebrow'>Identity enrollment</span>
+        <h1>Create your helpdesk access</h1>
+        <p>
+          Register as an employee or IT staff member. Admin accounts are managed
+          separately so service ownership stays controlled.
+        </p>
+        <div className='role-strip'>
+          <span><FaIdBadge /> Employee ID required</span>
+          <span><FaTools /> IT staff supported</span>
+        </div>
       </section>
 
-      <section className='form'>
+      <section className='auth-panel'>
+        <div className='panel-heading'>
+          <h2>Register</h2>
+          <p>Use your organization identity details.</p>
+        </div>
         <form onSubmit={onSubmit}>
+          <div className='segmented-control'>
+            {[
+              ['employee', 'Employee'],
+              ['it_staff', 'IT Staff'],
+            ].map(([value, label]) => (
+              <label
+                key={value}
+                className={role === value ? 'segment active' : 'segment'}
+              >
+                <input
+                  type='radio'
+                  name='role'
+                  value={value}
+                  checked={role === value}
+                  onChange={onChange}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
           <div className='form-group'>
+            <label htmlFor='employeeId'>Employee ID</label>
+            <input
+              type='text'
+              className='form-control'
+              id='employeeId'
+              name='employeeId'
+              value={employeeId}
+              onChange={onChange}
+              placeholder='EMP-1024'
+              required
+            />
+          </div>
+          <div className='form-group'>
+            <label htmlFor='name'>Full name</label>
             <input
               type='text'
               className='form-control'
@@ -87,6 +135,7 @@ function Register() {
             />
           </div>
           <div className='form-group'>
+            <label htmlFor='email'>Email address</label>
             <input
               type='email'
               className='form-control'
@@ -99,6 +148,7 @@ function Register() {
             />
           </div>
           <div className='form-group'>
+            <label htmlFor='password'>Password</label>
             <input
               type='password'
               className='form-control'
@@ -111,6 +161,7 @@ function Register() {
             />
           </div>
           <div className='form-group'>
+            <label htmlFor='password2'>Confirm password</label>
             <input
               type='password'
               className='form-control'
@@ -123,11 +174,13 @@ function Register() {
             />
           </div>
           <div className='form-group'>
-            <button className='btn btn-block'>Submit</button>
+            <button className='btn btn-block'>
+              <FaUser /> Create account
+            </button>
           </div>
         </form>
       </section>
-    </>
+    </main>
   )
 }
 

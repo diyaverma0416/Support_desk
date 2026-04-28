@@ -2,6 +2,8 @@ const jwt = require('jsonwebtoken')
 const asyncHandler = require('express-async-handler')
 const User = require('../models/userModel')
 
+const getJwtSecret = () => process.env.JWT_SECRET || 'dev-only-change-this-secret'
+
 const protect = asyncHandler(async (req, res, next) => {
   let token
 
@@ -13,7 +15,7 @@ const protect = asyncHandler(async (req, res, next) => {
       // Get token from header
       token = req.headers.authorization.split(' ')[1]
       // Verify token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET)
+      const decoded = jwt.verify(token, getJwtSecret())
       // Get user from token
       req.user = await User.findById(decoded.id).select('-password')
       // NOTE: We need to check if a user was found
@@ -25,9 +27,8 @@ const protect = asyncHandler(async (req, res, next) => {
 
       next()
     } catch (error) {
-      console.log(error)
       res.status(401)
-      throw new Error('Not authorized')
+      throw new Error('Not authorized: invalid token')
     }
   }
 
@@ -37,4 +38,20 @@ const protect = asyncHandler(async (req, res, next) => {
   }
 })
 
-module.exports = { protect }
+const authorize = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      res.status(401)
+      throw new Error('Not authorized')
+    }
+
+    if (!roles.includes(req.user.role)) {
+      res.status(403)
+      throw new Error('Forbidden: insufficient permissions')
+    }
+
+    next()
+  }
+}
+
+module.exports = { protect, authorize, getJwtSecret }

@@ -6,8 +6,14 @@ const errorHandler = (error, _, res, next) => {
   res.status(statusCode)
   res.json({
     message: error.message,
+    statusCode,
     stack: process.env.NODE_ENV === 'production' ? null : error.stack,
   })
 }
 
-module.exports = { errorHandler }
+const notFound = (req, res, next) => {
+  res.status(404)
+  next(new Error(`Not found - ${req.originalUrl}`))
+}
+
+module.exports = { errorHandler, notFound }

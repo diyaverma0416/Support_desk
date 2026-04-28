@@ -1,4 +1,11 @@
-import { FaSignInAlt, FaSignOutAlt, FaUser } from 'react-icons/fa'
+import {
+  FaChartBar,
+  FaPlus,
+  FaSignInAlt,
+  FaSignOutAlt,
+  FaTicketAlt,
+  FaUser,
+} from 'react-icons/fa'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import { logout } from '../features/auth/authSlice'
@@ -16,15 +23,35 @@ function Header() {
   return (
     <header className='header'>
       <div className='logo'>
-        <Link to='/'>Support Desk</Link>
+        <Link to='/'>NexusDesk</Link>
       </div>
       <ul>
         {user ? (
-          <li>
-            <button className='btn' onClick={onLogout}>
-              <FaSignOutAlt /> Logout
-            </button>
-          </li>
+          <>
+            <li>
+              <Link to='/dashboard'>
+                <FaChartBar /> Dashboard
+              </Link>
+            </li>
+            <li>
+              <Link to='/tickets'>
+                <FaTicketAlt /> Tickets
+              </Link>
+            </li>
+            {user.role === 'employee' && (
+              <li>
+                <Link to='/new-ticket'>
+                  <FaPlus /> New Ticket
+                </Link>
+              </li>
+            )}
+            <li className='role-pill'>{user.role.replace('_', ' ')}</li>
+            <li>
+              <button className='btn' onClick={onLogout}>
+                <FaSignOutAlt /> Logout
+              </button>
+            </li>
+          </>
         ) : (
           <>
             <li>
